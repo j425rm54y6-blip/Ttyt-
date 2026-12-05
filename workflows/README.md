@@ -1,3 +1,26 @@
+# Two workflows in this folder
+
+| File | Video source | Cost per video |
+|---|---|---|
+| `house-build-veo3-shorts.json` | AI generated with Google Veo 3.1 | about $6 to $26 |
+| `house-build-free-stock-shorts.json` | Free Pexels stock footage, joined with ffmpeg | $0 |
+
+## Free variant (no AI generation, $0)
+
+`house-build-free-stock-shorts.json` swaps Veo for **real construction footage from Pexels**. It searches Pexels for 8 portrait clips (empty lot, excavation, foundation, framing, roof, interior, kitchen, finished house), trims or loops each to 7.5 s, normalises them to 1080x1920, and joins them into exactly 60 s. Publishing is identical to the Veo version. Pexels credit is added to the description automatically.
+
+What I checked: the Pexels video search API (`GET /v1/videos/search`, free key, portrait filter, default 200 requests/hour, 20,000/month, credit requested), and the ffmpeg normalise-and-join command, which I ran on test clips. n8n nodes are the same ones as the Veo workflow (HTTP Request, Read/Write Files, Execute Command, YouTube).
+
+Setup: get a free key at pexels.com/api, create a **Header Auth** credential (name `Authorization`, value your key), then do the same n8n server setup (ffmpeg and Execute Command) and the platform setup below. Nothing else costs money.
+
+Honest trade-offs:
+- It is a **montage of stock clips, not one continuous house**. Each clip shows a different real site, so it will not look like one house being built. That is the price of free.
+- Anyone can use the same Pexels clips, so videos may look similar to other channels. Reused or low-effort content can limit reach or monetisation on YouTube, TikTok and Meta.
+- The clips have no sound. The workflow adds silent audio so every platform accepts the file. Add music only if it is royalty-free.
+- It is **free only if you already self-host n8n** (the software is free, a server may not be). n8n Cloud has no ffmpeg.
+- Free **AI** video generation is not a reliable option. Open-source models (for example Wan or LTX-Video) need a GPU. Colab and Hugging Face free GPU spaces cannot be driven dependably from n8n and have small daily limits, so I did not build on them. I did not test those services. Veo has no free API tier today.
+- Posting APIs are free, but have limits: YouTube Data API gives a daily quota (about 6 uploads a day by default, verify in your console), Meta allows 30 Reels per Page and 100 Instagram posts per day, and the approval or audit steps below still apply.
+
 # House build in 60 seconds: Veo to YouTube, Facebook, Instagram and TikTok
 
 Import `house-build-veo3-shorts.json` into n8n (**Workflows > Import from file**). It follows the same `nodes / pinData / connections` format as the three official templates in `../examples/`.
