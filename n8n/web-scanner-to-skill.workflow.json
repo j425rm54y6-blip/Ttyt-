@@ -20,7 +20,7 @@
 		},
 		{
 			"parameters": {
-				"jsCode": "// Input: { url } OR { topic }. No logins, no keys: only publicly reachable pages.\nconst b = $input.first().json.body || {};\nconst clean = s => (s || '').trim();\nconst items = [];\nfunction add(raw) {\n  let u; try { u = new URL(raw); } catch (e) { return; }\n  if (u.protocol !== 'https:') return;\n  if (/['\\s`\\\\]/.test(u.href)) return; // URL goes inside single quotes in a shell command\n  const h = u.hostname.replace(/^www\\./, '');\n  const is = (...d) => d.some(x => h === x || h.endsWith('.' + x));\n  let platform = 'web';\n  for (const [p, doms] of Object.entries({ youtube: ['youtube.com','youtu.be'], tiktok: ['tiktok.com'], instagram: ['instagram.com'], facebook: ['facebook.com','fb.watch'], x: ['x.com','twitter.com'], reddit: ['reddit.com'] })) if (is(...doms)) platform = p;\n  const route = platform === 'reddit' && /\\/comments\\//.test(u.pathname) ? 'reddit' : 'page';\n  const jsonUrl = route === 'reddit' ? 'https://www.reddit.com' + u.pathname.replace(/\\/$/, '') + '.json?limit=40&raw_json=1' : '';\n  items.push({ json: { needsSearch: 'false', url: u.href, platform, route, jsonUrl } });\n}\nif (clean(b.url)) add(clean(b.url));\nif (Array.isArray(b.urls)) b.urls.slice(0, 10).forEach(x => add(clean(x)));\nif (!items.length && clean(b.topic)) {\n  return [{ json: { needsSearch: 'true', topic: clean(b.topic).slice(0, 200) } }];\n}\nif (!items.length) throw new Error('Send { \"url\": \"https://...\" } or { \"topic\": \"...\" }');\nreturn items;"
+				"jsCode": "// Input: { url } OR { topic }. No logins, no keys: only publicly reachable pages.\nconst b = $input.first().json.body || {};\nconst clean = s => (s || '').trim();\nconst items = [];\nfunction add(raw) {\n  let u; try { u = new URL(raw); } catch (e) { return; }\n  if (u.protocol !== 'https:') return;\n  if (/['\\s`\\\\]/.test(u.href)) return; // URL goes inside single quotes in a shell command\n  const h = u.hostname.replace(/^www\\./, '');\n  const is = (...d) => d.some(x => h === x || h.endsWith('.' + x));\n  let platform = 'web';\n  for (const [p, doms] of Object.entries({ youtube: ['youtube.com','youtu.be'], tiktok: ['tiktok.com'], instagram: ['instagram.com'], facebook: ['facebook.com','fb.watch'], x: ['x.com','twitter.com'], reddit: ['reddit.com'] })) if (is(...doms)) platform = p;\n  const route = platform === 'reddit' && /\\/comments\\//.test(u.pathname) ? 'reddit' : (['youtube','tiktok','instagram','facebook','x'].includes(platform) ? 'social' : 'page');\n  const jsonUrl = route === 'reddit' ? 'https://www.reddit.com' + u.pathname.replace(/\\/$/, '') + '.json?limit=40&raw_json=1' : '';\n  items.push({ json: { needsSearch: 'false', url: u.href, platform, route, jsonUrl } });\n}\nif (clean(b.url)) add(clean(b.url));\nif (Array.isArray(b.urls)) b.urls.slice(0, 10).forEach(x => add(clean(x)));\nif (!items.length && clean(b.topic)) {\n  return [{ json: { needsSearch: 'true', topic: clean(b.topic).slice(0, 200) } }];\n}\nif (!items.length) throw new Error('Send { \"url\": \"https://...\" } or { \"topic\": \"...\" }');\nreturn items;"
 			},
 			"id": "d4000000-0000-4000-8000-000000000002",
 			"name": "Plan Sources",
@@ -151,11 +151,33 @@
 							},
 							"renameOutput": true,
 							"outputKey": "reddit"
+						},
+						{
+							"conditions": {
+								"options": {
+									"caseSensitive": true,
+									"leftValue": "",
+									"typeValidation": "strict"
+								},
+								"conditions": [
+									{
+										"leftValue": "={{ $json.route }}",
+										"rightValue": "social",
+										"operator": {
+											"type": "string",
+											"operation": "equals"
+										}
+									}
+								],
+								"combinator": "and"
+							},
+							"renameOutput": true,
+							"outputKey": "social"
 						}
 					]
 				},
 				"options": {
-					"fallbackOutput": 1
+					"fallbackOutput": 2
 				}
 			},
 			"id": "d4000000-0000-4000-8000-000000000006",
@@ -207,8 +229,23 @@
 		},
 		{
 			"parameters": {
+				"command": "=agent-reach read '{{ $json.url }}'"
+			},
+			"id": "d4000000-0000-4000-8000-000000000019",
+			"name": "Read Social (Agent-Reach, optional)",
+			"type": "n8n-nodes-base.executeCommand",
+			"typeVersion": 1,
+			"position": [
+				1560,
+				300
+			],
+			"notes": "OPTIONAL. Instagram, TikTok, X, Facebook and YouTube are login-gated for anonymous visitors. If Agent-Reach is installed on the host (with a saved session or key for that platform), its read is added to the content. If not, this step fails quietly and the workflow continues with the public page text and screenshot.",
+			"onError": "continueRegularOutput"
+		},
+		{
+			"parameters": {
 				"method": "GET",
-				"url": "=https://r.jina.ai/{{ $json.url }}",
+				"url": "=https://r.jina.ai/{{ $('Route By Type').item.json.url }}",
 				"sendHeaders": true,
 				"headerParameters": {
 					"parameters": [
@@ -303,7 +340,7 @@
 		},
 		{
 			"parameters": {
-				"jsCode": "// Merge the text read (Jina Reader) with what Claude SAW in the screenshot. Reddit items arrive already normalised.\nconst src = $('Route By Type').item.json;\nconst j = $input.first().json;\nlet text = typeof j.data === 'string' ? j.data : '';\nlet seen = '';\ntry { seen = ($('Look At Screenshot (Claude)').item.json.content || []).map(p => p.text || '').join('\\n'); } catch (e) {}\nconst loginWall = /log ?in|sign ?in|sign up|create account/i.test(text.slice(0, 600)) && text.length < 1500;\nif (!text.trim() && !seen.trim()) throw new Error('Nothing public came back for ' + src.url + '. This page probably needs a login or blocks automated visits.');\nconst content = (seen.trim() ? 'WHAT THE PAGE LOOKS LIKE (screenshot read by vision):\\n' + seen + '\\n\\n' : '') + (text.trim() ? 'PAGE TEXT:\\n' + text.slice(0, 30000) : 'PAGE TEXT: none readable.') + (loginWall ? '\\n\\nNOTE: the page text looks like a login wall; treat the content as thin.' : '');\nreturn [{ json: { url: src.url, platform: src.platform, content, thin: loginWall } }];"
+				"jsCode": "// Merge the text read (Jina Reader) with what Claude SAW in the screenshot. Reddit items arrive already normalised.\nconst src = $('Route By Type').item.json;\nconst j = $input.first().json;\nlet text = '';\ntry { text = $('Read Page Text (Jina Reader)').item.json.data || ''; } catch (e) {}\nlet extra = '';\ntry { extra = $('Read Social (Agent-Reach, optional)').item.json.stdout || ''; } catch (e) {}\nif (extra.trim()) text = 'SIGNED-IN READ (Agent-Reach):\\n' + extra + '\\n\\n' + text;\nlet seen = '';\ntry { seen = ($('Look At Screenshot (Claude)').item.json.content || []).map(p => p.text || '').join('\\n'); } catch (e) {}\nconst loginWall = /log ?in|sign ?in|sign up|create account/i.test(text.slice(0, 600)) && text.length < 1500;\nif (!text.trim() && !seen.trim()) throw new Error('Nothing public came back for ' + src.url + '. This page probably needs a login or blocks automated visits.');\nconst content = (seen.trim() ? 'WHAT THE PAGE LOOKS LIKE (screenshot read by vision):\\n' + seen + '\\n\\n' : '') + (text.trim() ? 'PAGE TEXT:\\n' + text.slice(0, 30000) : 'PAGE TEXT: none readable.') + (loginWall ? '\\n\\nNOTE: the page text looks like a login wall; treat the content as thin.' : '');\nreturn [{ json: { url: src.url, platform: src.platform, content, thin: loginWall } }];"
 			},
 			"id": "d4000000-0000-4000-8000-000000000013",
 			"name": "Normalize Page",
@@ -471,6 +508,24 @@
 						"index": 0
 					}
 				],
+				[
+					{
+						"node": "Read Social (Agent-Reach, optional)",
+						"type": "main",
+						"index": 0
+					}
+				],
+				[
+					{
+						"node": "Read Page Text (Jina Reader)",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Read Social (Agent-Reach, optional)": {
+			"main": [
 				[
 					{
 						"node": "Read Page Text (Jina Reader)",
