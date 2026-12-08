@@ -4,6 +4,12 @@
 
 Nodes used are real n8n nodes, checked against n8n-io/n8n: Webhook, Code, Switch, HTTP Request, Execute Command, Read/Write Files from Disk, Anthropic (image > analyze, binary input), Basic LLM Chain with Anthropic Chat Model, No Operation, Respond to Webhook.
 
+## Revenue focus and always-learning
+- A daily Schedule Trigger runs the scanner on the topics in `Learning Topics (edit me)`; change that list to what you want learned. Disable the trigger to stop it.
+- Every skill gets a `REVENUE_SCORE` 0-5, a monetization path, up to 5 agent tasks (role, task, success metric, first action) and the evidence of results the source actually shows. Unproven income claims are graded folklore. The score reflects how concrete and evidenced the source's tactic is, not a forecast of income.
+- Skills are saved to `/home/node/.n8n-files/skill-queue/` as `needs-review`, best score first. Agents should only run skills you approve.
+- No workflow can guarantee revenue. This finds and packages monetization tactics faster; revenue comes from running them.
+
 ## What works with no login and no third-party key
 | Source | How | Caveat |
 |---|---|---|
