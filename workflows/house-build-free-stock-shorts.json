@@ -1,0 +1,937 @@
+{
+  "nodes": [
+    {
+      "id": "a4057d0a-23f4-5417-b047-abd700593e4c",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "position": [
+        -1200,
+        300
+      ],
+      "parameters": {},
+      "typeVersion": 1
+    },
+    {
+      "id": "ce3fbcf9-4561-580f-a0d2-00187c382893",
+      "name": "Weekly Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "position": [
+        -1200,
+        480
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "typeVersion": 1.2,
+      "disabled": true
+    },
+    {
+      "id": "9ab0c48d-db13-507e-860f-8f509e3f82ec",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        -960,
+        380
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a9701d96-ee43-5574-80da-c32dfca785da",
+              "name": "runId",
+              "value": "={{ $now.format('yyyyLLdd_HHmmss') }}",
+              "type": "string"
+            },
+            {
+              "id": "0f3c580e-4f6c-51db-88c9-f998c97204ac",
+              "name": "workDir",
+              "value": "/home/node/.n8n-files/house-build-free",
+              "type": "string"
+            },
+            {
+              "id": "c0b1cc4a-748a-50da-aa28-e2690e196325",
+              "name": "secondsPerClip",
+              "value": "7.5",
+              "type": "string"
+            },
+            {
+              "id": "652d3a73-abcd-5130-926b-e9c8fce2aed3",
+              "name": "graphApiVersion",
+              "value": "v27.0",
+              "type": "string"
+            },
+            {
+              "id": "610be4d0-3bfd-5a83-942b-0119e5c1eeb1",
+              "name": "facebookPageId",
+              "value": "YOUR_FACEBOOK_PAGE_ID",
+              "type": "string"
+            },
+            {
+              "id": "e7d53916-73f9-5c6b-9cd6-f3d9a882aecf",
+              "name": "instagramUserId",
+              "value": "YOUR_INSTAGRAM_PROFESSIONAL_ACCOUNT_ID",
+              "type": "string"
+            },
+            {
+              "id": "365bb2e7-3e4b-5f8f-8fa3-9a213e95c90d",
+              "name": "youtubeCategoryId",
+              "value": "26",
+              "type": "string"
+            },
+            {
+              "id": "bcd599ac-9003-5bc4-aaff-e0510fa7efca",
+              "name": "youtubeRegionCode",
+              "value": "US",
+              "type": "string"
+            },
+            {
+              "id": "78624b5a-01a6-5b4c-9516-37eaee868062",
+              "name": "youtubePrivacy",
+              "value": "private",
+              "type": "string"
+            },
+            {
+              "id": "3a905090-4a92-575f-83ef-540532f3ea86",
+              "name": "tiktokPrivacyLevel",
+              "value": "SELF_ONLY",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "typeVersion": 3.4
+    },
+    {
+      "id": "0a62b339-475f-5307-888a-ba854aeaaf3f",
+      "name": "Create Work Folder",
+      "type": "n8n-nodes-base.executeCommand",
+      "position": [
+        -720,
+        380
+      ],
+      "parameters": {
+        "command": "=mkdir -p \"{{ $('Config').first().json.workDir }}\""
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "af0325c1-d1fb-52e5-ad49-a3872d8c42c7",
+      "name": "Build Scenes",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        -480,
+        380
+      ],
+      "parameters": {
+        "jsCode": "// 8 stages x 7.5 s = 60 s. Edit the search queries to change the story.\nconst queries = [\n  'empty land lot construction site',\n  'excavator digging foundation',\n  'concrete foundation pouring',\n  'house framing carpenters wood frame',\n  'roof construction shingles',\n  'interior drywall installation',\n  'kitchen renovation installation interior painting',\n  'modern house exterior finished home'\n];\nreturn queries.map((q, i) => ({ json: { sceneNumber: i + 1, query: q } }));"
+      },
+      "typeVersion": 2
+    },
+    {
+      "id": "b6bb706b-fe31-5334-b137-e0861d156575",
+      "name": "Pexels Search",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        -240,
+        380
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.pexels.com/v1/videos/search",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "query",
+              "value": "={{ $json.query }}"
+            },
+            {
+              "name": "orientation",
+              "value": "portrait"
+            },
+            {
+              "name": "size",
+              "value": "medium"
+            },
+            {
+              "name": "per_page",
+              "value": "10"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "typeVersion": 4.2,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "credential-id",
+          "name": "Pexels API Key (Header Auth: Authorization = your key)"
+        }
+      }
+    },
+    {
+      "id": "868eeac2-c8d7-5e05-b3fa-0ab95f431bb3",
+      "name": "Pick Clips",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        0,
+        380
+      ],
+      "parameters": {
+        "jsCode": "const cfg = $('Config').first().json;\nconst out = [];\n$input.all().forEach((item, i) => {\n  const videos = (item.json.videos || []).filter(v => v.duration >= 6);\n  if (!videos.length) throw new Error('No Pexels portrait video found for scene ' + (i + 1) + '. Change its search query in Build Scenes.');\n  const v = videos[Math.floor(Math.random() * Math.min(5, videos.length))];\n  const files = v.video_files.filter(f => f.file_type === 'video/mp4' && f.height > f.width)\n    .sort((x, y) => Math.abs(x.height - 1920) - Math.abs(y.height - 1920));\n  const f = files[0] || v.video_files.find(f => f.file_type === 'video/mp4');\n  out.push({ json: {\n    sceneNumber: i + 1,\n    downloadUrl: f.link,\n    fileName: cfg.workDir + '/clip_' + cfg.runId + '_' + String(i + 1).padStart(2, '0') + '.mp4',\n    credit: (v.user && v.user.name ? v.user.name : 'Unknown') + ' (' + v.url + ')'\n  }, pairedItem: { item: i } });\n});\nreturn out;"
+      },
+      "typeVersion": 2
+    },
+    {
+      "id": "736ab638-592c-55a2-bfcb-b6e6e2ed6f69",
+      "name": "Download Clip",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        240,
+        380
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.downloadUrl }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "data"
+            }
+          }
+        }
+      },
+      "typeVersion": 4.2
+    },
+    {
+      "id": "9535bb49-e304-5a1f-9d70-9815b1ca019f",
+      "name": "Save Clip To Disk",
+      "type": "n8n-nodes-base.readWriteFile",
+      "position": [
+        480,
+        380
+      ],
+      "parameters": {
+        "operation": "write",
+        "fileName": "={{ $('Pick Clips').item.json.fileName }}",
+        "dataPropertyName": "data",
+        "options": {}
+      },
+      "typeVersion": 1.1
+    },
+    {
+      "id": "7d0fe573-e99d-5312-ae53-5e0cf02a2b83",
+      "name": "Normalise And Stitch With ffmpeg",
+      "type": "n8n-nodes-base.executeCommand",
+      "position": [
+        720,
+        380
+      ],
+      "parameters": {
+        "command": "=cd \"{{ $('Config').first().json.workDir }}\" && rm -f norm_{{ $('Config').first().json.runId }}_*.mp4 && for f in clip_{{ $('Config').first().json.runId }}_*.mp4; do ffmpeg -y -stream_loop -1 -i \"$f\" -f lavfi -i anullsrc=r=48000:cl=stereo -t {{ $('Config').first().json.secondsPerClip }} -map 0:v:0 -map 1:a:0 -vf \"scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1,fps=30,format=yuv420p\" -c:v libx264 -preset medium -crf 21 -c:a aac -b:a 128k -shortest \"norm_${f#clip_}\" || exit 1; done && printf \"file '%s'\\n\" norm_{{ $('Config').first().json.runId }}_*.mp4 > list_{{ $('Config').first().json.runId }}.txt && ffmpeg -y -f concat -safe 0 -i list_{{ $('Config').first().json.runId }}.txt -t 60 -c copy -movflags +faststart final_{{ $('Config').first().json.runId }}.mp4"
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "06913206-3a8d-5ea4-8f6a-c858925898a0",
+      "name": "Read Final Video",
+      "type": "n8n-nodes-base.readWriteFile",
+      "position": [
+        960,
+        380
+      ],
+      "parameters": {
+        "operation": "read",
+        "fileSelector": "={{ $('Config').first().json.workDir }}/final_{{ $('Config').first().json.runId }}.mp4",
+        "options": {
+          "dataPropertyName": "data"
+        }
+      },
+      "typeVersion": 1.1
+    },
+    {
+      "id": "899fe15d-dd5b-586c-a057-231fd84d84a0",
+      "name": "Prepare Video And Captions",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        1200,
+        380
+      ],
+      "parameters": {
+        "jsCode": "const buf = await this.helpers.getBinaryDataBuffer(0, 'data');\nconst credits = [...new Set($('Pick Clips').all().map(i => i.json.credit))];\nconst hashtags = ['#homebuilding', '#housebuild', '#timelapse', '#construction', '#dreamhome', '#Shorts'];\nconst title = 'Building a Whole House From Scratch in 60 Seconds';\nconst creditLine = 'Footage: ' + credits.join('; ') + ' via Pexels (pexels.com).';\nconst description = 'From an empty lot to a finished home in one minute.\\n\\n' + hashtags.join(' ') + '\\n\\n' + creditLine;\nreturn [{\n  json: {\n    title, youtubeTitle: title + ' #Shorts', description,\n    caption: (title + ' ' + hashtags.join(' ')).slice(0, 2200),\n    tags: 'house building, construction timelapse, build a house, home build, shorts',\n    fileSizeBytes: buf.length\n  },\n  binary: $input.first().binary\n}];"
+      },
+      "typeVersion": 2
+    },
+    {
+      "id": "680a64f4-02a7-5d8b-9990-6aba25a04b82",
+      "name": "YouTube Upload Short",
+      "type": "n8n-nodes-base.youTube",
+      "position": [
+        1480,
+        0
+      ],
+      "parameters": {
+        "resource": "video",
+        "operation": "upload",
+        "title": "={{ $json.youtubeTitle }}",
+        "regionCode": "={{ $('Config').first().json.youtubeRegionCode }}",
+        "categoryId": "={{ $('Config').first().json.youtubeCategoryId }}",
+        "binaryProperty": "data",
+        "options": {
+          "description": "={{ $json.description }}",
+          "privacyStatus": "={{ $('Config').first().json.youtubePrivacy }}",
+          "tags": "={{ $json.tags }}",
+          "notifySubscribers": false
+        }
+      },
+      "typeVersion": 1,
+      "credentials": {
+        "youTubeOAuth2Api": {
+          "id": "credential-id",
+          "name": "YouTube OAuth2 API Credential"
+        }
+      }
+    },
+    {
+      "id": "405f716f-a607-56f8-9406-a18199a657e3",
+      "name": "Facebook Start Reel Upload",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        1480,
+        220
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/{{ $('Config').first().json.graphApiVersion }}/{{ $('Config').first().json.facebookPageId }}/video_reels",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ upload_phase: 'start' }) }}",
+        "options": {}
+      },
+      "typeVersion": 4.2,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "credential-id",
+          "name": "Facebook Page Token (Authorization: OAuth <token>)"
+        }
+      }
+    },
+    {
+      "id": "5669fdd7-c3e6-54f4-9c97-d954c5c461b6",
+      "name": "Facebook Attach Video",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        1000,
+        220
+      ],
+      "parameters": {
+        "jsCode": "const v = $('Prepare Video And Captions').first();\nreturn [{ json: { ...$input.first().json, fileSizeBytes: v.json.fileSizeBytes, caption: v.json.caption, description: v.json.description, title: v.json.title }, binary: v.binary }];"
+      },
+      "typeVersion": 2
+    },
+    {
+      "id": "f8a67070-daa9-588b-81ef-b9cdd3cbcd8b",
+      "name": "Facebook Upload Reel File",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        1240,
+        220
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.upload_url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "offset",
+              "value": "0"
+            },
+            {
+              "name": "file_size",
+              "value": "={{ $json.fileSizeBytes }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/octet-stream"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "binaryData",
+        "inputDataFieldName": "data",
+        "options": {}
+      },
+      "typeVersion": 4.2,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "credential-id",
+          "name": "Facebook Page Token (Authorization: OAuth <token>)"
+        }
+      }
+    },
+    {
+      "id": "92de6f45-6001-501e-a4b4-9da6ad46d534",
+      "name": "Facebook Publish Reel",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        1480,
+        220
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/{{ $('Config').first().json.graphApiVersion }}/{{ $('Config').first().json.facebookPageId }}/video_reels",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ upload_phase: 'finish', video_id: $('Facebook Start Reel Upload').first().json.video_id, video_state: 'PUBLISHED', description: $('Prepare Video And Captions').first().json.description }) }}",
+        "options": {}
+      },
+      "typeVersion": 4.2,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "credential-id",
+          "name": "Facebook Page Token (Authorization: OAuth <token>)"
+        }
+      }
+    },
+    {
+      "id": "9c0fcb94-d0d2-5574-99a9-f249945b23a7",
+      "name": "Instagram Create Reel Container",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        1480,
+        440
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/{{ $('Config').first().json.graphApiVersion }}/{{ $('Config').first().json.instagramUserId }}/media",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ media_type: 'REELS', upload_type: 'resumable', caption: $json.caption, is_ai_generated: true }) }}",
+        "options": {}
+      },
+      "typeVersion": 4.2,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "credential-id",
+          "name": "Instagram Token (Authorization: OAuth <token>)"
+        }
+      }
+    },
+    {
+      "id": "e66d2e15-b20c-5b72-ac01-456666748e9b",
+      "name": "Instagram Attach Video",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        1000,
+        440
+      ],
+      "parameters": {
+        "jsCode": "const v = $('Prepare Video And Captions').first();\nreturn [{ json: { ...$input.first().json, fileSizeBytes: v.json.fileSizeBytes, caption: v.json.caption, description: v.json.description, title: v.json.title }, binary: v.binary }];"
+      },
+      "typeVersion": 2
+    },
+    {
+      "id": "7ae042ec-5c4e-53d3-bee7-8960d9c50a06",
+      "name": "Instagram Upload Reel File",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        1240,
+        440
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "=https://rupload.facebook.com/ig-api-upload/{{ $('Config').first().json.graphApiVersion }}/{{ $json.id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "offset",
+              "value": "0"
+            },
+            {
+              "name": "file_size",
+              "value": "={{ $json.fileSizeBytes }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/octet-stream"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "binaryData",
+        "inputDataFieldName": "data",
+        "options": {}
+      },
+      "typeVersion": 4.2,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "credential-id",
+          "name": "Instagram Token (Authorization: OAuth <token>)"
+        }
+      }
+    },
+    {
+      "id": "b5e8bcfe-aabf-54df-9742-d08d7503b30d",
+      "name": "Wait For Instagram Processing",
+      "type": "n8n-nodes-base.wait",
+      "position": [
+        1480,
+        440
+      ],
+      "parameters": {
+        "amount": 60,
+        "unit": "seconds"
+      },
+      "typeVersion": 1.1,
+      "webhookId": "53a08cb3-af5c-5290-9c3b-5c6eb5c623b2"
+    },
+    {
+      "id": "92b54f64-0be6-5c58-9a46-a6b4a00f3dbb",
+      "name": "Instagram Publish Reel",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        1720,
+        440
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/{{ $('Config').first().json.graphApiVersion }}/{{ $('Config').first().json.instagramUserId }}/media_publish",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ creation_id: $('Instagram Create Reel Container').first().json.id }) }}",
+        "options": {}
+      },
+      "typeVersion": 4.2,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "credential-id",
+          "name": "Instagram Token (Authorization: OAuth <token>)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 30000
+    },
+    {
+      "id": "67e6a98d-aa24-591f-959d-e08b14e536ca",
+      "name": "TikTok Init Upload",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        1480,
+        660
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://open.tiktokapis.com/v2/post/publish/video/init/",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json; charset=UTF-8"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ post_info: { title: $json.caption.slice(0, 2200), privacy_level: $('Config').first().json.tiktokPrivacyLevel, disable_comment: false, disable_duet: false, disable_stitch: false, is_aigc: true }, source_info: { source: 'FILE_UPLOAD', video_size: $json.fileSizeBytes, chunk_size: $json.fileSizeBytes, total_chunk_count: 1 } }) }}",
+        "options": {}
+      },
+      "typeVersion": 4.2,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "credential-id",
+          "name": "TikTok Access Token (Authorization: Bearer <token>)"
+        }
+      }
+    },
+    {
+      "id": "03d9f55a-42d0-5bd8-b170-018123237e9d",
+      "name": "TikTok Attach Video",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        1000,
+        660
+      ],
+      "parameters": {
+        "jsCode": "const v = $('Prepare Video And Captions').first();\nconst init = $input.first().json;\nif (!init.data || !init.data.upload_url) throw new Error('TikTok init failed: ' + JSON.stringify(init));\nreturn [{ json: { upload_url: init.data.upload_url, publish_id: init.data.publish_id, fileSizeBytes: v.json.fileSizeBytes }, binary: v.binary }];"
+      },
+      "typeVersion": 2
+    },
+    {
+      "id": "6510c1d2-83a8-5ae3-895d-d58ec1d01b0a",
+      "name": "TikTok Upload Video",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        1240,
+        660
+      ],
+      "parameters": {
+        "method": "PUT",
+        "url": "={{ $json.upload_url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "video/mp4"
+            },
+            {
+              "name": "Content-Range",
+              "value": "=bytes 0-{{ $json.fileSizeBytes - 1 }}/{{ $json.fileSizeBytes }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "binaryData",
+        "inputDataFieldName": "data",
+        "options": {}
+      },
+      "typeVersion": 4.2,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "credential-id",
+          "name": "TikTok Access Token (Authorization: Bearer <token>)"
+        }
+      }
+    },
+    {
+      "id": "964a91bb-ab36-5c4b-a768-13bfce9ec59b",
+      "name": "Note - Free variant",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -1240,
+        -40
+      ],
+      "parameters": {
+        "width": 560,
+        "height": 300,
+        "content": "## House build in 60 seconds (free variant)\nNo AI generation: 8 free Pexels stock clips (real construction footage), normalised to 9:16 and joined to 60 s with ffmpeg, then published to YouTube Shorts, Facebook Reels, Instagram Reels and TikTok.\n\nEdit the search queries in `Build Scenes`. Pexels asks for credit, which is added to the description automatically. See `workflows/README.md`.",
+        "color": 4
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "1a0f8476-f73d-533e-8262-767fdab4fd70",
+      "name": "Note - ffmpeg",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        700,
+        480
+      ],
+      "parameters": {
+        "width": 520,
+        "height": 110,
+        "content": "### Needs ffmpeg + Execute Command node (self-hosted, disabled by default in n8n 2.x)",
+        "color": 3
+      },
+      "typeVersion": 1
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Weekly Schedule": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Create Work Folder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Work Folder": {
+      "main": [
+        [
+          {
+            "node": "Build Scenes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Scenes": {
+      "main": [
+        [
+          {
+            "node": "Pexels Search",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick Clips": {
+      "main": [
+        [
+          {
+            "node": "Download Clip",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Clip": {
+      "main": [
+        [
+          {
+            "node": "Save Clip To Disk",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Clip To Disk": {
+      "main": [
+        [
+          {
+            "node": "Normalise And Stitch With ffmpeg",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalise And Stitch With ffmpeg": {
+      "main": [
+        [
+          {
+            "node": "Read Final Video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Final Video": {
+      "main": [
+        [
+          {
+            "node": "Prepare Video And Captions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Video And Captions": {
+      "main": [
+        [
+          {
+            "node": "YouTube Upload Short",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Facebook Start Reel Upload",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Instagram Create Reel Container",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "TikTok Init Upload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Facebook Start Reel Upload": {
+      "main": [
+        [
+          {
+            "node": "Facebook Attach Video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Facebook Attach Video": {
+      "main": [
+        [
+          {
+            "node": "Facebook Upload Reel File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Facebook Upload Reel File": {
+      "main": [
+        [
+          {
+            "node": "Facebook Publish Reel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Instagram Create Reel Container": {
+      "main": [
+        [
+          {
+            "node": "Instagram Attach Video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Instagram Attach Video": {
+      "main": [
+        [
+          {
+            "node": "Instagram Upload Reel File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Instagram Upload Reel File": {
+      "main": [
+        [
+          {
+            "node": "Wait For Instagram Processing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait For Instagram Processing": {
+      "main": [
+        [
+          {
+            "node": "Instagram Publish Reel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "TikTok Init Upload": {
+      "main": [
+        [
+          {
+            "node": "TikTok Attach Video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "TikTok Attach Video": {
+      "main": [
+        [
+          {
+            "node": "TikTok Upload Video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}
